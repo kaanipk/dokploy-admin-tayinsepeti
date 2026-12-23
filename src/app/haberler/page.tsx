@@ -5,6 +5,7 @@ import {
   Bold,
   CheckCircle2,
   ExternalLink,
+  FileUp,
   ImagePlus,
   Italic,
   Link2,
@@ -21,7 +22,7 @@ import { MediaImage } from "@/components/MediaImage";
 import { Pagination } from "@/components/Pagination";
 import { apiClient, PUBLIC_SITE_URL } from "@/lib/api";
 import { buildNewsHref, formatDateTime, formatNumber } from "@/lib/format";
-import type { MediaUploadResult, NewsListItem, PagedResult } from "@/types/api";
+import type { MediaUploadResult, NewsListItem, PagedResult, PdfUploadResult } from "@/types/api";
 
 function HaberlerContent() {
   const [title, setTitle] = useState("");
@@ -29,12 +30,14 @@ function HaberlerContent() {
   const [previewUrl, setPreviewUrl] = useState("");
   const [uploadInfo, setUploadInfo] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [pdfUploading, setPdfUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
   const editorRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const pdfFileRef = useRef<HTMLInputElement>(null);
 
   const [newsPage, setNewsPage] = useState<PagedResult<NewsListItem> | null>(null);
   const [page, setPage] = useState(1);
@@ -64,6 +67,28 @@ function HaberlerContent() {
   function handleAddLink() {
     const url = window.prompt("Bağlantı adresini girin (https://...)", "https://");
     if (url && url.trim()) exec("createLink", url.trim());
+  }
+
+  async function handlePdfInsert(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError("");
+    setPdfUploading(true);
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await apiClient.upload<PdfUploadResult>("/api/v1/media/upload-pdf", formData);
+    setPdfUploading(false);
+    if (pdfFileRef.current) pdfFileRef.current.value = "";
+    if (!res.ok || !res.data) {
+      setError(res.message || "PDF yüklenemedi.");
+      return;
+    }
+    const label = res.data.originalFileName.replace(/\.pdf$/i, "");
+    const safeUrl = res.data.absoluteUrl;
+    const html = `<p><a href="${safeUrl}" target="_blank" rel="noopener noreferrer">📄 ${label} (PDF İndir)</a></p>`;
+    editorRef.current?.focus();
+    document.execCommand("insertHTML", false, html);
+    setSuccess(`PDF haber içeriğine eklendi: ${res.data.originalFileName}`);
   }
 
   async function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -242,6 +267,12 @@ function HaberlerContent() {
               <span className="w-px h-5 bg-slate-300 mx-1" />
               <button type="button" onClick={handleAddLink} className="p-2 rounded-lg hover:bg-slate-200 text-slate-700 cursor-pointer"><Link2 className="w-4 h-4" /></button>
               <button type="button" onClick={() => exec("removeFormat")} className="p-2 rounded-lg hover:bg-slate-200 text-slate-700 cursor-pointer"><RemoveFormatting className="w-4 h-4" /></button>
+              <span className="w-px h-5 bg-slate-300 mx-1" />
+              <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">
+                {pdfUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileUp className="w-3.5 h-3.5" />}
+                {pdfUploading ? "PDF..." : "PDF Ekle"}
+                <input ref={pdfFileRef} type="file" accept="application/pdf,.pdf" onChange={handlePdfInsert} className="hidden" />
+              </label>
             </div>
             <div ref={editorRef} contentEditable suppressContentEditableWarning className="prose-editorial min-h-[220px] p-4 focus:outline-none" />
           </div>

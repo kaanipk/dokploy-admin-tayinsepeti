@@ -224,6 +224,26 @@ export interface MediaUploadResult {
   absoluteUrl: string;
 }
 
+export interface PdfUploadResult {
+  relativePath: string;
+  absoluteUrl: string;
+  originalFileName: string;
+  fileSizeBytes: number;
+}
+
+export interface DocumentListItem {
+  id: number;
+  title: string;
+  slug: string;
+  category: string;
+  summary: string | null;
+  fileUrl: string;
+  originalFileName: string;
+  fileSizeBytes: number;
+  downloadCount: number;
+  createdAtUtc: string;
+}
+
 export interface BannerDto {
   id: number;
   imageUrl: string;
@@ -339,6 +359,45 @@ export interface AdminMobbingReportItem {
   perpetrators: MobbingOptionItem[];
   frequencies: MobbingOptionItem[];
   effects: MobbingOptionItem[];
+}
+
+export interface MobbingBreakdownItem {
+  label: string;
+  count: number;
+  percentage: number;
+  averageScore: number;
+}
+
+export interface MobbingTopInstitution {
+  rank: number;
+  institutionId: number;
+  parentInstitutionName: string;
+  subInstitutionName: string;
+  institutionName: string;
+  cityName: string;
+  reportCount: number;
+  totalScore: number;
+  averageScore: number;
+  maxScore: number;
+}
+
+export interface AdminMobbingStats {
+  totalReports: number;
+  uniqueInstitutionsCount: number;
+  averageScore: number;
+  maxScore: number;
+  highRiskCount: number;
+  last30DaysCount: number;
+  topInstitutions: MobbingTopInstitution[];
+  byParentInstitution: MobbingBreakdownItem[];
+  bySubInstitution: MobbingBreakdownItem[];
+  byCity: MobbingBreakdownItem[];
+  byPersonelType: MobbingBreakdownItem[];
+  byTitle: MobbingBreakdownItem[];
+  topExperiences: MobbingBreakdownItem[];
+  topPerpetrators: MobbingBreakdownItem[];
+  topFrequencies: MobbingBreakdownItem[];
+  topEffects: MobbingBreakdownItem[];
 }
 
 // --- Questions ---

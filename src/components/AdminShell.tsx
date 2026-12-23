@@ -8,6 +8,7 @@ import {
   Building2,
   Clock,
   ExternalLink,
+  FileText,
   HardDrive,
   Image as ImageIcon,
   Inbox,
@@ -49,6 +50,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     title: "İçerik & Destek",
     items: [
       { href: "/haberler", label: "Haberler", icon: Newspaper },
+      { href: "/belgeler", label: "Mevzuat & PDF", icon: FileText },
       { href: "/bannerlar", label: "Bannerlar", icon: ImageIcon },
       { href: "/sorular", label: "Gelen Sorular", icon: Inbox },
       { href: "/forum", label: "Forum Moderasyon", icon: MessageSquare, adminOnly: true },
