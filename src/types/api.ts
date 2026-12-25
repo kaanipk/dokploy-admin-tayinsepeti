@@ -17,6 +17,8 @@ export type GenderType = 0 | 1 | 2;
 export type AssignmentType = 0 | 1;
 export type JobActionStatus = 0 | 1 | 2;
 export type ForumStatus = 0 | 1 | 2;
+export type PaymentStatus = 0 | 1 | 2;
+export type PaymentProvider = 0 | 1 | 2;
 
 export interface UserProfile {
   id: string;
@@ -424,4 +426,48 @@ export interface QuestionDetail {
   isActive: boolean;
   createdAtUtc: string;
   messages: QuestionMessage[];
+}
+
+// --- Admin Payments ---
+export interface AdminPaymentListItem {
+  id: number;
+  userId: string;
+  userFullName: string;
+  userEmail: string;
+  userPhoneNumber: string | null;
+  provider: PaymentProvider;
+  status: PaymentStatus;
+  amount: number;
+  currency: string | null;
+  externalTransactionId: string | null;
+  paymentType: string | null;
+  providerStatus: string | null;
+  failedReasonCode: string | null;
+  failedReasonMessage: string | null;
+  createdAtUtc: string;
+  updatedAtUtc: string | null;
+  expiresAtUtc: string | null;
+}
+
+export interface AdminPaymentMonthlyTrend {
+  monthKey: string;
+  label: string;
+  successCount: number;
+  revenue: number;
+}
+
+export interface AdminPaymentStats {
+  totalPayments: number;
+  successCount: number;
+  failedCount: number;
+  createdCount: number;
+  totalRevenue: number;
+  todayRevenue: number;
+  todaySuccessCount: number;
+  thisMonthRevenue: number;
+  thisMonthSuccessCount: number;
+  last30DaysRevenue: number;
+  last30DaysSuccessCount: number;
+  activeSubscriptionsCount: number;
+  monthlyTrend: AdminPaymentMonthlyTrend[];
 }

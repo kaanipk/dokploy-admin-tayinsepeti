@@ -8,6 +8,7 @@ import {
   Building2,
   CheckCircle2,
   Clock,
+  CreditCard,
   ExternalLink,
   HardDrive,
   Image as ImageIcon,
@@ -26,10 +27,18 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 import type {
   AdminForumStats,
   AdminMobbingReportItem,
+  AdminPaymentStats,
   HomeSummary,
   PagedResult,
   QuestionListItem,
 } from "@/types/api";
+
+function formatCurrency(val: number): string {
+  return `${new Intl.NumberFormat("tr-TR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(val)} ₺`;
+}
 
 function DashboardContent() {
   const { isAdmin } = useAuth();
@@ -39,6 +48,7 @@ function DashboardContent() {
   const [unansweredQuestions, setUnansweredQuestions] = useState(0);
   const [totalQuestions, setTotalQuestions] = useState(0);
   const [mobbingCount, setMobbingCount] = useState(0);
+  const [paymentStats, setPaymentStats] = useState<AdminPaymentStats | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -53,14 +63,16 @@ function DashboardContent() {
     }
 
     if (isAdmin) {
-      const [fRes, mRes] = await Promise.all([
+      const [fRes, mRes, pRes] = await Promise.all([
         apiClient.get<AdminForumStats>("/api/v1/admin/forum/stats"),
         apiClient.get<PagedResult<AdminMobbingReportItem>>(
           "/api/v1/admin/mobbing/reports?page=1&pageSize=1"
         ),
+        apiClient.get<AdminPaymentStats>("/api/v1/admin/payments/stats"),
       ]);
       if (fRes.ok && fRes.data) setForumStats(fRes.data);
       if (mRes.ok && mRes.data) setMobbingCount(mRes.data.totalCount);
+      if (pRes.ok && pRes.data) setPaymentStats(pRes.data);
     }
     setLoading(false);
   }, [isAdmin]);
@@ -102,6 +114,15 @@ function DashboardContent() {
     ...(isAdmin
       ? [
           {
+            label: "Bu Ay Gelir",
+            value: formatCurrency(paymentStats?.thisMonthRevenue ?? 0),
+            sub: `${paymentStats?.thisMonthSuccessCount ?? 0} başarılı · Toplam ${formatCurrency(paymentStats?.totalRevenue ?? 0)}`,
+            icon: CreditCard,
+            color: "bg-emerald-50 text-emerald-700",
+            href: "/odemeler",
+            isRaw: true,
+          },
+          {
             label: "Bekleyen Forum",
             value: (forumStats?.pendingTopicsCount ?? 0) + (forumStats?.pendingCommentsCount ?? 0),
             sub: `${forumStats?.pendingTopicsCount ?? 0} konu · ${forumStats?.pendingCommentsCount ?? 0} yorum`,
@@ -127,6 +148,7 @@ function DashboardContent() {
     ...(isAdmin
       ? [
           { href: "/kullanicilar", label: "Kullanıcı & Rol Yönetimi", icon: Users, color: "text-blue-700 bg-blue-50" },
+          { href: "/odemeler", label: "Ödemeler Dashboard", icon: CreditCard, color: "text-emerald-700 bg-emerald-50" },
           { href: "/ilanlar", label: "Becayiş İlanlarını Yönet", icon: ArrowLeftRight, color: "text-indigo-700 bg-indigo-50" },
           { href: "/tanimlar", label: "Kurum & Ünvan CRUD", icon: Building2, color: "text-slate-700 bg-slate-100" },
           { href: "/sistem", label: "Medya Senkronizasyon", icon: HardDrive, color: "text-purple-700 bg-purple-50" },
@@ -175,7 +197,7 @@ function DashboardContent() {
                   <div>
                     <p className="text-xs font-semibold text-slate-500">{k.label}</p>
                     <p className="font-display text-3xl font-extrabold text-[#0A2540] mt-1">
-                      {formatNumber(k.value)}
+                      {"isRaw" in k && k.isRaw ? k.value : formatNumber(Number(k.value))}
                     </p>
                     {"sub" in k && k.sub && (
                       <p className="text-[11px] font-medium text-slate-400 mt-1">{k.sub}</p>

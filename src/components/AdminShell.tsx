@@ -7,6 +7,7 @@ import {
   ArrowLeftRight,
   Building2,
   Clock,
+  CreditCard,
   ExternalLink,
   FileText,
   HardDrive,
@@ -42,6 +43,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     title: "Yönetim",
     items: [
       { href: "/kullanicilar", label: "Kullanıcılar", icon: Users, adminOnly: true },
+      { href: "/odemeler", label: "Ödemeler", icon: CreditCard, adminOnly: true },
       { href: "/ilanlar", label: "Becayiş İlanları", icon: ArrowLeftRight, adminOnly: true },
       { href: "/tanimlar", label: "Kurum & Ünvanlar", icon: Building2, adminOnly: true },
     ],
