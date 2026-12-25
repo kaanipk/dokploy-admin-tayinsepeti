@@ -82,7 +82,7 @@ function KullanicilarContent() {
         emailConfirmed: res.data.emailConfirmed,
         phoneNumberConfirmed: res.data.phoneNumberConfirmed,
       });
-      setRoles(res.data.roles);
+      setRoles(Array.isArray(res.data.roles) ? res.data.roles : []);
     } else {
       setFeedback({ type: "error", text: res.message || "Kullanıcı detayı alınamadı." });
     }
@@ -103,6 +103,9 @@ function KullanicilarContent() {
     setSaving(false);
     if (res.ok && res.data) {
       setSelectedUser(res.data);
+      if (Array.isArray(res.data.roles)) {
+        setRoles(res.data.roles);
+      }
       setModalMsg({ type: "success", text: "Kullanıcı bilgileri güncellendi." });
       void load(page, searchQuery);
     } else {
@@ -114,18 +117,32 @@ function KullanicilarContent() {
     if (!selectedUser) return;
     setSaving(true);
     setModalMsg(null);
-    const res = await apiClient.put<AdminUserDetail>(
-      `/api/v1/admin/users/${encodeURIComponent(selectedUser.id)}/roles`,
-      { roles }
+    const allowedRoles = new Set<string>(AVAILABLE_ROLES);
+    const payloadRoles = (Array.isArray(roles) ? roles : []).filter((r) => allowedRoles.has(r));
+    const userId = selectedUser.id;
+    const res = await apiClient.put<string[]>(
+      `/api/v1/admin/users/${encodeURIComponent(userId)}/roles`,
+      { roles: payloadRoles }
     );
-    setSaving(false);
-    if (res.ok && res.data) {
-      setSelectedUser(res.data);
-      setRoles(res.data.roles);
+    if (res.ok) {
+      const updatedRoles = Array.isArray(res.data) ? res.data : payloadRoles;
+      setRoles(updatedRoles);
+      setSelectedUser((prev) => (prev ? { ...prev, roles: updatedRoles } : prev));
+      const detailRes = await apiClient.get<AdminUserDetail>(
+        `/api/v1/admin/users/${encodeURIComponent(userId)}`
+      );
+      if (detailRes.ok && detailRes.data) {
+        setSelectedUser(detailRes.data);
+        setRoles(Array.isArray(detailRes.data.roles) ? detailRes.data.roles : updatedRoles);
+      }
       setModalMsg({ type: "success", text: "Roller güncellendi." });
     } else {
-      setModalMsg({ type: "error", text: res.message });
+      setModalMsg({
+        type: "error",
+        text: res.errors?.join(" ") || res.message || "Roller güncellenemedi.",
+      });
     }
+    setSaving(false);
   }
 
   async function handleResetPassword() {
@@ -183,7 +200,10 @@ function KullanicilarContent() {
   }
 
   function toggleRole(r: string) {
-    setRoles((prev) => (prev.includes(r) ? prev.filter((x) => x !== r) : [...prev, r]));
+    setRoles((prev) => {
+      const current = Array.isArray(prev) ? prev : [];
+      return current.includes(r) ? current.filter((x) => x !== r) : [...current, r];
+    });
   }
 
   return (
@@ -334,7 +354,7 @@ function KullanicilarContent() {
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">Roller</h4>
                   <div className="flex flex-wrap gap-2">
                     {AVAILABLE_ROLES.map((r) => {
-                      const active = roles.includes(r);
+                      const active = (Array.isArray(roles) ? roles : []).includes(r);
                       return (
                         <button
                           key={r}
